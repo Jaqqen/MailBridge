@@ -1,0 +1,40 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "start",
+            "type": "node",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": ["run", "start"],
+            "envFile": "${workspaceFolder}/.env",
+            "env": {
+                "DEBUG": "mailbridge:*"
+            },
+            "console": "integratedTerminal",
+            "skipFiles": ["<node_internals>/**"]
+        },
+        {
+            "name": "proxy",
+            "type": "node-terminal",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "command": "npm run proxy"
+        },
+        {
+            "name": "proxy:test",
+            "type": "node-terminal",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "command": "npm run proxy:test"
+        }
+    ],
+    "compounds": [
+        {
+            "name": "Proxy+Start",
+            "configurations": ["proxy", "start"],
+            "stopAll": true
+        }
+    ]
+}
