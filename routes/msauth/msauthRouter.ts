@@ -1,4 +1,4 @@
-import type {Request, Response} from 'express';
+import type {NextFunction, Request, Response} from 'express';
 
 import express from 'express';
 import {body, Result, validationResult} from "express-validator";
@@ -12,10 +12,8 @@ const formFields = {
     loginNameHintField,
 }
 
-let emailsHtml:string = "";
-
-router.get(Path.relativeEntry,(req, res, next)=> {
-    res.render(routeView, {...formFields, emailsHtml})
+router.get(Path.relativeEntry, (req, res) => {
+    res.render(routeView, {...formFields, loginHints: req.session.loginHints ?? []});
 });
 
 router.post(Path.relativeEntry,
@@ -24,16 +22,23 @@ router.post(Path.relativeEntry,
             .normalizeEmail()
             .withMessage("Must be a valid email address")
     ],
-    (req: Request, res: Response) => {
-    const errResult:Result = validationResult(req);
-    const emailLoginName = req.body[formFields.loginNameHintField];
-    if (!errResult.isEmpty()) {
-        return res.status(400).json(
-            {errors: errResult.array(), input: emailLoginName })
-    }
+    (req: Request, res: Response, next: NextFunction) => {
+        const errResult: Result = validationResult(req);
+        const emailLoginName = req.body[formFields.loginNameHintField];
+        if (!errResult.isEmpty()) {
+            res.status(400).json({errors: errResult.array(), input: emailLoginName});
+            return;
+        }
 
-    emailsHtml += `<li>${emailLoginName}</li>`;
-    res.redirect(Path.fullRoot)
-});
+        req.session.loginHints ??= [];
+        req.session.loginHints.push(emailLoginName);
+        req.session.save((error) => {
+            if (error) {
+                next(error);
+                return;
+            }
+            res.redirect(Path.fullRoot);
+        });
+    });
 
 export default router;

@@ -17,13 +17,17 @@
     "ejs": "^7.0.2",
     "express": "^4.22.3",
     "express-ejs-layouts": "^2.5.1",
+    "express-session": "^1.19.0",
     "express-validator": "^7.3.2",
     "http-errors": "~1.6.3",
-    "morgan": "^1.12.1"
+    "morgan": "^1.12.1",
+    "session-file-store": "^1.5.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "@types/express-session": "^1.19.0",
     "@types/node": "^26.6.11",
+    "@types/session-file-store": "^1.2.6",
     "typescript": "^7.0.2"
   }
 }

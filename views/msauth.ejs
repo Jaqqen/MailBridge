@@ -9,6 +9,8 @@
     <button type="submit">Click to start token generation</button>
 </form>
 <ul>
-    <%- emailsHtml %>
+    <% for (const email of loginHints) { %>
+        <li><%= email %></li>
+    <% } %>
 </ul>
 
