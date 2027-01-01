@@ -1,16 +1,17 @@
-<form class="flex-form" method="post">
+<% if (signedIn) { %>
+    <p>Microsoft account connected.</p>
+<% } %>
+<% if (error) { %>
+    <p role="alert"><%= error %></p>
+<% } %>
+<form class="flex-form" method="post" action="/msauth">
     <div class="flex-row">
         <label for="login_name_hint">Email address:</label>
         <input id="login_name_hint"
-               type="text"
+               type="email"
                name="<%= loginNameHintField %>"
-               placeholder="Type in your email address"/>
+               autocomplete="email"
+               placeholder="Type in your email address" required/>
     </div>
-    <button type="submit">Click to start token generation</button>
+    <button type="submit">Sign in with Microsoft</button>
 </form>
-<ul>
-    <% for (const email of loginHints) { %>
-        <li><%= email %></li>
-    <% } %>
-</ul>
-

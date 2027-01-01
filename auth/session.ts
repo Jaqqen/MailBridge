@@ -5,16 +5,17 @@ import type {Request, RequestHandler} from 'express';
 import session from 'express-session';
 import fileStore from 'session-file-store';
 import type {AccountCacheIdentity} from './cache/encryptedTokenCache.ts';
+import type {LoginParameters} from './interactiveLogin.ts';
 
 const sessionLifetime = 30 * 24 * 60 * 60 * 1000;
 const loginLifetime = 10 * 60 * 1000;
 const sessionDirectory = path.join(import.meta.dirname, '..', '.mailbridge', 'sessions');
 const FileStore = fileStore(session);
+const loginsBeingConsumed = new Set<string>();
 
 declare module 'express-session' {
     interface SessionData {
-        loginHints?: string[];
-        pendingLogin?: {state: string; codeVerifier: string; expiresAt: number};
+        pendingLogin?: LoginParameters & {expiresAt: number};
         account?: AccountCacheIdentity;
     }
 }
@@ -40,6 +41,10 @@ export function createSessionMiddleware(secret: string, directory = sessionDirec
         retries: 0,
         decoder: decodeSession,
     });
+    // FileStore adds __lastAccess. Keep it off the live session so Express
+    // doesn't see an extra modification and repeat an explicit save.
+    const writeSession = store.set.bind(store);
+    store.set = (id, data, callback) => writeSession(id, {...data}, callback);
     // Express normally resets the cookie expiry at the end of each request.
     const restoreSession = store.createSession.bind(store);
     store.createSession = (req, data) => {
@@ -63,12 +68,40 @@ export function createSessionMiddleware(secret: string, directory = sessionDirec
     });
 }
 
-export async function savePendingLogin(req: Request, state: string, codeVerifier: string): Promise<void> {
-    req.session.pendingLogin = {state, codeVerifier, expiresAt: Date.now() + loginLifetime};
+export async function savePendingLogin(req: Request, login: LoginParameters): Promise<void> {
+    // Each session tracks one attempt. Starting over invalidates the previous callback.
+    req.session.pendingLogin = {...login, expiresAt: Date.now() + loginLifetime};
     await promisify(req.session.save).call(req.session);
 }
 
+export async function consumePendingLogin(req: Request, state: unknown): Promise<LoginParameters | undefined> {
+    const pending = req.session.pendingLogin;
+    if (!pending || !pending.nonce || pending.expiresAt <= Date.now() || pending.state !== state) {
+        return undefined;
+    }
+
+    // Two requests can load the same session before either callback saves it.
+    // Claim the state in this process and recheck the saved copy for stale reads.
+    if (loginsBeingConsumed.has(pending.state)) {
+        return undefined;
+    }
+    loginsBeingConsumed.add(pending.state);
+    try {
+        const stored = await promisify(req.sessionStore.get).call(req.sessionStore, req.sessionID);
+        if (stored?.pendingLogin?.state !== pending.state) {
+            return undefined;
+        }
+        delete req.session.pendingLogin;
+        await promisify(req.session.save).call(req.session);
+        return pending;
+    } finally {
+        loginsBeingConsumed.delete(pending.state);
+    }
+}
+
 export async function saveAuthenticatedAccount(req: Request, account: AccountCacheIdentity): Promise<void> {
+    // Rotate the session ID after sign-in. Only the cache lookup fields belong
+    // in the session file, which is stored separately from the encrypted tokens.
     await promisify(req.session.regenerate).call(req.session);
     req.session.account = {homeAccountId: account.homeAccountId, environment: account.environment};
     await promisify(req.session.save).call(req.session);

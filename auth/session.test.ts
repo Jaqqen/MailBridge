@@ -18,7 +18,10 @@ async function fixture(t: TestContext) {
         app.set('trust proxy', 'loopback');
         app.use(createSessionMiddleware(secret, directory));
         app.post('/pending', (req, res, next) => {
-            savePendingLogin(req, 'test-state', 'test-verifier').then(() => res.sendStatus(204), next);
+            // Fixed values make leaks into Set-Cookie easy to detect. The router
+            // tests exercise the real PKCE verifier and challenge together.
+            savePendingLogin(req, {state: 'test-state', nonce: 'test-nonce', codeVerifier: 'test-verifier'})
+                .then(() => res.sendStatus(204), next);
         });
         app.post('/account', (req, res, next) => {
             const account = {homeAccountId: 'alice.tenant', environment: 'login.windows.net', name: 'Alice'};

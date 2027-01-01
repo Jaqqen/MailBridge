@@ -1,5 +1,9 @@
+import {Path} from '../../routes/msauth/msauthRouterPaths.ts';
+
 export function loadRedirectUri(env: NodeJS.ProcessEnv): string {
-    const redirectUri = env.MS_REDIRECT_URI?.trim() ?? 'https://localhost:8443/msauth/callback';
+    // Local validation only checks URL syntax and HTTPS. Entra checks registration
+    // and can reject a mismatch before the browser ever reaches our callback.
+    const redirectUri = env.MS_REDIRECT_URI?.trim() ?? `https://localhost:8443${Path.fullCallback}`;
     let callbackUrl: URL;
     try {
         callbackUrl = new URL(redirectUri);

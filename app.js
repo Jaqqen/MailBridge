@@ -11,6 +11,7 @@ import msauthRouter from "./routes/msauth/msauthRouter.ts";
 import {Path} from "./routes/msauth/msauthRouterPaths.ts";
 import {loadSessionSecret} from './auth/config/sessionSecret.ts';
 import {createSessionMiddleware} from './auth/session.ts';
+import {View} from './views/viewNames.ts';
 
 const app = express();
 
@@ -20,8 +21,11 @@ app.set('trust proxy', 'loopback');
 // view engine setup
 app.set('views', path.join(import.meta.dirname, 'views'));
 app.set('view engine', 'ejs');
+app.set('layout', View.layout);
 app.use(expressLayouts);
 
+// The Microsoft callback query contains a one-time authorization code.
+logger.token('url', req => req.originalUrl.split('?')[0]);
 app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -45,7 +49,7 @@ app.use(function(err, req, res, next) {
 
   // render the error page
   res.status(err.status || 500);
-  res.render('error');
+  res.render(View.error);
 });
 
 export default app;

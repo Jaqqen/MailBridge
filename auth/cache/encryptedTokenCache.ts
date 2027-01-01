@@ -87,6 +87,8 @@ export class EncryptedTokenCache implements ICachePlugin {
         try {
             const existingCache = this.parseCache(await this.read() ?? '{}');
             const mergedCache: SerializedCache = Object.create(null);
+            // Visit each section name once, even if only one cache has it.
+            // Incoming records replace existing records only when their keys match.
             for (const section of new Set([...Object.keys(existingCache), ...Object.keys(incomingCache)])) {
                 mergedCache[section] = {...existingCache[section], ...incomingCache[section]};
             }

@@ -8,6 +8,8 @@ export function createAuthClient(
     account?: AccountCacheIdentity,
     cacheDirectory?: string,
 ): ConfidentialClientApplication {
+    // During sign-in, Microsoft has yet to identify the account. Start with an
+    // in-memory cache and attach the encrypted cache on later requests.
     const cachePlugin = account
         ? new EncryptedTokenCache(config, account, () => client.clearCache(), cacheDirectory)
         : undefined;
